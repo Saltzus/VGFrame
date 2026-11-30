@@ -28,22 +28,6 @@ namespace VGF
 		worldDef.userDebugShapeContext = nullptr;
 
 		worldId = b3CreateWorld(&worldDef);
-
-		//JPH::RegisterDefaultAllocator();	
-		//JPH::Factory::sInstance = new JPH::Factory();
-		//JPH::RegisterTypes();
-		//
-		//tempAllocator = new JPH::TempAllocatorImpl(10 * 1024 * 1024);
-		//
-		//jobSystem.Init(JPH::cMaxPhysicsJobs, JPH::cMaxPhysicsBarriers, std::thread::hardware_concurrency() - 1);
-		//physicsSystem.Init(maxBodies, numBodyMutexes, maxBodyPairs, maxContactConstraints, broadPhaseLayerInterface, objectVsBroadphaseLayerFilter, objectVsObjectLayerFilter);
-		//
-		//bodyInterface = &physicsSystem.GetBodyInterface();
-		//
-		//const float deltaTime = 1.0f / 60.0f;
-		//physicsSystem.OptimizeBroadPhase();
-		//
-		//debugRenderer = new PhysicsDebugRenderer();
 	}
 
 	float accumulator = 0;
