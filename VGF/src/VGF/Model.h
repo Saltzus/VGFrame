@@ -3,6 +3,7 @@
 #include <tiny_gltf.h>
 #include <glm/glm.hpp>
 #include <vector>
+#include <tracy/Tracy.hpp>
 
 #include "Material.h"
 #include "Renderer.h"
@@ -110,10 +111,10 @@ namespace VGF
 	class Model
 	{
 	public:
-		Model(const std::string& modelPath, const Shader& config);
+		Model(const std::string_view modelPath, const Shader& config);
 		Model(std::vector <float> vertices, std::vector <unsigned int> indices, Material* material, const Shader& config);
 
-		Model(const std::string modelPath)
+		Model(const std::string_view modelPath)
 			: Model(modelPath, VGF::Shader::GetDefault()) {}
 
 		Model(std::vector <float> vertices, std::vector <unsigned int> indices, Material* material)
@@ -127,7 +128,7 @@ namespace VGF
 		Shader config;
 		RenderData renderData = RenderData(config);
 
-		static inline std::unordered_map<std::string, tinygltf::Model> gltfModels;
+		static inline std::map<std::string, tinygltf::Model, std::less<>> gltfModels;
 
 		std::vector<Node*> nodes;
 		std::vector<tinygltf::Material> materials;
@@ -175,7 +176,7 @@ namespace VGF
 		void UpdateAnimation() { UpdateAnimation(selectedAnimation); }
 		void UpdateAnimation(Animation* animation);
 
-		static bool SolveTwoBoneIK
+		bool SolveTwoBoneIK
 		(
 			Node* rootNode,
 			Node* midNode,
@@ -198,6 +199,8 @@ namespace VGF
 		std::vector<Renderer*> modelRenderers;
 
 		bool customModel = false;
+		bool jointsDirty = true;
+
 		std::vector<IKData> ikData;
 
 		void UpdateJoints(Node* node);
@@ -212,13 +215,13 @@ namespace VGF
 
 		static void LoadMeshData
 		(
-			const tinygltf::Model& model,
+			const tinygltf::Model* model,
 			tinygltf::Mesh& mesh,
 			std::vector<float>& outVertices,
 			std::vector<uint32_t>& outIndices
 		);
 
-		std::vector<Texture*> createTextureObjects(const tinygltf::Model& model) const;
+		std::vector<Texture*> createTextureObjects(const tinygltf::Model* model) const;
 		glm::mat4 getLocalToWorldMatrix(const Node& node, const glm::mat4& parentMatrix);
 		void bindMaterial(const Camera& camera, const int materialIndex);
 

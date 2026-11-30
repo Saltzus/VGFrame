@@ -35,7 +35,7 @@ namespace VGF
         if (b3Body_IsValid(body)) b3DestroyBody(body);
     }
 
-    glm::mat4 PhysicsObject::CreateModelMatrix(glm::mat4 cameraViewMatrix)
+    glm::mat4 PhysicsObject::CreateModelMatrix(const glm::mat4& cameraViewMatrix)
     {
         const b3Vec3& b3Position = b3Body_GetPosition(body);
         const b3Quat& b3Rotation = b3Body_GetRotation(body);
@@ -47,19 +47,19 @@ namespace VGF
         return glm::translate(glm::mat4(1.f), glmPosition) * transform;
     }
 
-    void PhysicsObject::SetPosition(const b3Vec3 position)
+    void PhysicsObject::SetPosition(const b3Vec3& position)
     {
         b3Body_SetTransform(body, position, b3Body_GetRotation(body));
         _position = glm::vec3(position.x, position.y, position.z);
     }
 
-    void PhysicsObject::SetRotation(const b3Quat rotation) 
+    void PhysicsObject::SetRotation(const b3Quat& rotation) 
     {
         b3Body_SetTransform(body, b3Body_GetPosition(body), rotation);
         _rotation = glm::quat(rotation.s, rotation.v.x, rotation.v.y, rotation.v.z);
     }
 
-    void PhysicsObject::SetScale(const float x, const float y, const float z)
+    void PhysicsObject::SetScale(const float& x, const float& y, const float& z)
     {
         b3Vec3 newScale = { x, y, z };
         _scale = { x, y, z };

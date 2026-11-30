@@ -50,8 +50,6 @@ namespace VGF::Vulkan
         unsigned int pipelineId;
         VulkanRenderer* renderer;
         VulkanFrameBuffer* framebuffer;
-
-        RenderData data;
     };
 
     struct PipelineData
@@ -64,15 +62,15 @@ namespace VGF::Vulkan
 
     struct VulkanUniformBuffer
     {
-        size_t size = 0;
-        bool isStorage = false;
-        uint32_t binding = 0;
         std::vector<VkDeviceSize> capacity;
-
         std::vector<std::byte> data;
         std::vector<VkBuffer> uniformBuffers;
         std::vector<void*> uniformBuffersMapped;
         std::vector<VkDeviceMemory> uniformBuffersMemory;
+        
+        size_t size = 0;
+        uint32_t binding = 0;
+        bool isStorage = false;
     };
 
     struct VulkanImageSampler
@@ -162,7 +160,7 @@ namespace VGF::Vulkan
         void createVertexBuffer(VkBuffer& vertexBuffer, VkDeviceMemory& vertexBufferMemory, std::vector<GLfloat>& vertices);
         void createInstanceBuffer(VkBuffer& instanceBuffer, VkDeviceMemory& instanceBufferMemory, VkDeviceSize size);
 
-        void createIndexBuffer(VkBuffer& indexBuffer, VkDeviceMemory& indexBufferMemory, std::vector<uint32_t> indices);
+        void createIndexBuffer(VkBuffer& indexBuffer, VkDeviceMemory& indexBufferMemory, std::vector<uint32_t>& indices);
 
         void createUniformBuffers
         (
@@ -296,7 +294,7 @@ namespace VGF::Vulkan
         virtual void Render(const RenderData& renderData, const Shader& shader) override;
         virtual void BatchRender(const RenderData& renderData, const Shader& shader) override;
 
-        void Draw(VkCommandBuffer& commandBuffer, uint32_t currentFrame, RenderingData data);
+        void Draw(VkCommandBuffer& commandBuffer, const uint32_t& currentFrame, const RenderingData& data);
     private:
         void CheckTextureChange(uint32_t frame);
         void UpdateUniformBuffer(uint32_t currentImage, unsigned int usedIndex);

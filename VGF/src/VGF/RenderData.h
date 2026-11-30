@@ -11,7 +11,7 @@ namespace VGF
 		RenderData(const Shader& shader) : shader(&shader) {};
 		~RenderData();
 
-		template<typename T> RenderData& Set(std::string name, const T& v)
+		template<typename T> RenderData& Set(const std::string_view name, const T& v)
 		{
 			static_assert(std::is_trivially_copyable_v<T>, "Set() needs a trivially copyable type");
 			static_assert(!std::is_pointer_v<T>, "Use Set(name, ptr, count) for arrays");
@@ -24,23 +24,23 @@ namespace VGF
 			else return SetBytes(name, &v, sizeof(T));
 		}
 	
-		template<typename T> RenderData& Set(std::string name, const std::vector<T>& v)
+		template<typename T> RenderData& Set(const std::string_view name, const std::vector<T>& v)
 		{
 			return SetBytes(name, v.data(), v.size() * sizeof(T));
 		}
 
-		template<typename T> RenderData& Set(std::string name, const T* p, size_t count)
+		template<typename T> RenderData& Set(const std::string_view name, const T* p, size_t count)
 		{
 			return SetBytes(name, p, count * sizeof(T));
 		}
 
-		RenderData& Set(std::string name, const Texture& texture)
+		RenderData& Set(const std::string_view name, const Texture& texture)
 		{
 			textures.insert(std::make_pair(name, &texture));
 			return *this;
 		}
 
-		RenderData& Set(std::string name, const Texture* texture)
+		RenderData& Set(const std::string_view name, const Texture* texture)
 		{
 			textures.insert(std::make_pair(name, texture));
 			return *this;
@@ -54,12 +54,10 @@ namespace VGF
 	private:
 		const Shader* shader;
 
-		RenderData& SetBytes(const std::string& n, const void* p, size_t sz) {
-			Pending e;
-			e.name.assign(n);
-			e.bytes.assign(static_cast<const std::byte*>(p), static_cast<const std::byte*>(p) + sz);
-			pending[e.name] = e;
-
+		RenderData& SetBytes(const std::string_view n, const void* p, const size_t& sz) {
+			Pending& pend = pending[std::string(n)];
+			pend.name.assign(n);
+			pend.bytes.assign(static_cast<const std::byte*>(p), static_cast<const std::byte*>(p) + sz);
 			return *this;
 		}
 	};

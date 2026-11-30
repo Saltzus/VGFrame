@@ -679,7 +679,7 @@ namespace VGF::Vulkan
         pipelineData.index = pipelineCache.size();
         pipelineData.offscreen = offscreen;
 
-        pipelines.emplace_back(std::pair{ pipelineData.pipeline, pipelineData.pipelineLayout });
+        pipelines.emplace_back(pipelineData.pipeline, pipelineData.pipelineLayout );
 
         pipelineCache[key] = pipelineData;
 
@@ -1380,7 +1380,7 @@ namespace VGF::Vulkan
         );
     }
 
-    void Vulkan::createIndexBuffer(VkBuffer& indexBuffer, VkDeviceMemory& indexBufferMemory, std::vector<uint32_t> indices)
+    void Vulkan::createIndexBuffer(VkBuffer& indexBuffer, VkDeviceMemory& indexBufferMemory, std::vector<uint32_t>& indices)
     {
 
         VkDeviceSize bufferSize = sizeof(indices[0]) * indices.size();
@@ -1854,11 +1854,11 @@ namespace VGF::Vulkan
             }
         }
 
-        if (!existing) RenderingData& rendData = vector.emplace_back(RenderingData{ pipelineId, this, _framebuffer, renderData });
+        if (!existing) RenderingData& rendData = vector.emplace_back(pipelineId, this, _framebuffer);
     }
 
 
-    void VulkanRenderer::Draw(VkCommandBuffer& commandBuffer, uint32_t currentFrame, RenderingData data)
+    void VulkanRenderer::Draw(VkCommandBuffer& commandBuffer, const uint32_t& currentFrame, const RenderingData& data)
     {
         CheckTextureChange(currentFrame);
 

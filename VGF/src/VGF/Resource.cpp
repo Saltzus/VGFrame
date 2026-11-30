@@ -22,18 +22,19 @@ namespace VGF
 	}
 
 
-	std::string Resource::Get(const std::string path)
+	std::string Resource::Get(const std::string_view path)
 	{
 		for (auto location : GetResourcePaths())
 		{
-			std::filesystem::path filePath((GetExePath() + std::string("/") + location + path));
+			std::filesystem::path filePath((GetExePath() + std::string("/") + location));
+			filePath += path;
 
 			if (std::filesystem::is_regular_file(filePath)){
 				return filePath.string();
 			}
 		}
 
-		Log::Error("File not found in resource locations : " + path);
+		Log::Error("File not found in resource locations : " + std::string(path));
 		return "";
 	}
 

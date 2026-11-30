@@ -10,61 +10,62 @@
 
 namespace VGF
 {
-	Model::Model(const std::string& modelPath, const Shader& config)
-		: config(config)
+	Model::Model(const std::string_view modelPath, const Shader& shader)
+		: config(shader)
 	{
-		tinygltf::Model gltfModel;
+		tinygltf::Model* gltfModel = nullptr;
 		if (auto it = gltfModels.find(modelPath); it != gltfModels.end())
 		{
-			gltfModel = it->second;
+			gltfModel = &it->second;
 		}
 		else
 		{
+			tinygltf::Model loadedModel;
 			tinygltf::TinyGLTF loader;
 			std::string err, warn;
 
 			bool ret = false;
-			std::string extension = modelPath.substr(modelPath.find_last_of(".") + 1);
+			std::string extension(modelPath.substr(modelPath.find_last_of(".") + 1));
 			std::transform(extension.begin(), extension.end(), extension.begin(), ::tolower);
 
 			if (extension == "glb")
-				ret = loader.LoadBinaryFromFile(&gltfModel, &err, &warn, modelPath);
+				ret = loader.LoadBinaryFromFile(&loadedModel, &err, &warn, std::string(modelPath));
 			else if (extension == "gltf")
-				ret = loader.LoadASCIIFromFile(&gltfModel, &err, &warn, modelPath);
+				ret = loader.LoadASCIIFromFile(&loadedModel, &err, &warn, std::string(modelPath));
 			else
 				err = "Unsupported file extension: " + extension + ". Expected .gltf or .glb";
 
-			if (!warn.empty())
-				std::cout << "glTF warning: " << warn << std::endl;
-			if (!err.empty())
-				std::cout << "glTF error: " << err << std::endl;
-			if (!ret)
-				throw std::runtime_error("Failed to load glTF model");
+			if (!warn.empty()) std::cout << "glTF warning: " << warn << std::endl;
+			if (!err.empty()) std::cout << "glTF error: " << err << std::endl;
+			if (!ret) throw std::runtime_error("Failed to load glTF model");
+
+			auto [inserted, _] = gltfModels.emplace(modelPath, std::move(loadedModel));
+			gltfModel = &inserted->second;
 		}
 		
 		_textures = createTextureObjects(gltfModel);
 
 		// add nodes.
-		for (size_t i = 0; i < gltfModel.nodes.size(); i++)
+		for (size_t i = 0; i < gltfModel->nodes.size(); i++)
 		{
-			const auto& node = gltfModel.nodes[i];
-			nodes.push_back(new Node);
-			nodes[i]->index = static_cast<uint32_t>(i);
-			nodes[i]->name = node.name;
-			nodes[i]->skin = node.skin;
+			const auto& modelNode = gltfModel->nodes[i];
+			Node* node = nodes.emplace_back(new Node);
+			node->index = static_cast<uint32_t>(i);
+			node->name = modelNode.name;
+			node->skin = modelNode.skin;
 
-			if (node.translation.size() == 3)
-				nodes[i]->translation = glm::vec3(node.translation[0], node.translation[1], node.translation[2]);
-			if (node.rotation.size() == 4)
-				nodes[i]->rotation = glm::quat(node.rotation[3], node.rotation[0], node.rotation[1], node.rotation[2]);
-			if (node.scale.size() == 3)
-				nodes[i]->scale = glm::vec3(node.scale[0], node.scale[1], node.scale[2]);
+			if (modelNode.translation.size() == 3)
+				node->translation = glm::vec3(modelNode.translation[0], modelNode.translation[1], modelNode.translation[2]);
+			if (modelNode.rotation.size() == 4)
+				node->rotation = glm::quat(modelNode.rotation[3], modelNode.rotation[0], modelNode.rotation[1], modelNode.rotation[2]);
+			if (modelNode.scale.size() == 3)
+				node->scale = glm::vec3(modelNode.scale[0], modelNode.scale[1], modelNode.scale[2]);
 		}
 
 		// add node hierarchy.
-		for (size_t i = 0; i < gltfModel.nodes.size(); i++)
+		for (size_t i = 0; i < gltfModel->nodes.size(); i++)
 		{
-			const auto& node = gltfModel.nodes[i];
+			const auto& node = gltfModel->nodes[i];
 			for (int childIdx : node.children)
 			{
 				nodes[childIdx]->parent = nodes[i];
@@ -73,23 +74,23 @@ namespace VGF
 		}
 
 		// add node meshes.
-		for (size_t i = 0; i < gltfModel.nodes.size(); i++)
+		for (size_t i = 0; i < gltfModel->nodes.size(); i++)
 		{
-			const auto& node = gltfModel.nodes[i];
+			const auto& node = gltfModel->nodes[i];
 			if (node.mesh >= 0)
 			{
-				const auto& mesh = gltfModel.meshes[node.mesh];
+				const auto& mesh = gltfModel->meshes[node.mesh];
 
 				Mesh newMesh;
 				for (const auto& primitive : mesh.primitives)
 					if (primitive.material >= 0) newMesh.materialIndex = primitive.material;
 
-				LoadMeshData(gltfModel, gltfModel.meshes[node.mesh], newMesh.vertices, newMesh.indices);
+				LoadMeshData(gltfModel, gltfModel->meshes[node.mesh], newMesh.vertices, newMesh.indices);
 				nodes[i]->mesh = newMesh;
 			}
 		}
 
-		for (const auto& anim : gltfModel.animations) 
+		for (const auto& anim : gltfModel->animations) 
 		{
 			Animation animation;
 			animation.name = anim.name;
@@ -107,9 +108,9 @@ namespace VGF
 					//VGF::Log::Error("SET or CUBICSPLINE not implemented");
 
 				{
-					const tinygltf::Accessor&  accessor = gltfModel.accessors[sampler.input];
-					const tinygltf::BufferView& bufferView = gltfModel.bufferViews[accessor.bufferView];
-					const tinygltf::Buffer& buffer = gltfModel.buffers[bufferView.buffer];
+					const tinygltf::Accessor&  accessor = gltfModel->accessors[sampler.input];
+					const tinygltf::BufferView& bufferView = gltfModel->bufferViews[accessor.bufferView];
+					const tinygltf::Buffer& buffer = gltfModel->buffers[bufferView.buffer];
 					const void* dataPtr = &buffer.data[accessor.byteOffset + bufferView.byteOffset];
 					const float* buf = static_cast<const float *>(dataPtr);
 					for (size_t index = 0; index < accessor.count; index++)
@@ -125,9 +126,9 @@ namespace VGF
 				}
 
 				{
-					const tinygltf::Accessor &accessor = gltfModel.accessors[sampler.output];
-					const tinygltf::BufferView &bufferView = gltfModel.bufferViews[accessor.bufferView];
-					const tinygltf::Buffer &buffer = gltfModel.buffers[bufferView.buffer];
+					const tinygltf::Accessor &accessor = gltfModel->accessors[sampler.output];
+					const tinygltf::BufferView &bufferView = gltfModel->bufferViews[accessor.bufferView];
+					const tinygltf::Buffer &buffer = gltfModel->buffers[bufferView.buffer];
 
 					assert(accessor.componentType == TINYGLTF_COMPONENT_TYPE_FLOAT);
 
@@ -178,9 +179,9 @@ namespace VGF
 			animations.push_back(animation);
 		}
 
-		for (size_t i = 0; i < gltfModel.skins.size(); i++)
+		for (size_t i = 0; i < gltfModel->skins.size(); i++)
 		{
-			tinygltf::Skin glTFSkin = gltfModel.skins[i];
+			tinygltf::Skin glTFSkin = gltfModel->skins[i];
 
 			skins.emplace_back();
 			skins[i].name = glTFSkin.name;
@@ -202,16 +203,16 @@ namespace VGF
 			// GetBody the inverse bind matrices from the buffer associated to this skin
 			if (glTFSkin.inverseBindMatrices > -1)
 			{
-				const tinygltf::Accessor &  accessor   = gltfModel.accessors[glTFSkin.inverseBindMatrices];
-				const tinygltf::BufferView &bufferView = gltfModel.bufferViews[accessor.bufferView];
-				const tinygltf::Buffer &    buffer     = gltfModel.buffers[bufferView.buffer];
+				const tinygltf::Accessor &  accessor   = gltfModel->accessors[glTFSkin.inverseBindMatrices];
+				const tinygltf::BufferView &bufferView = gltfModel->bufferViews[accessor.bufferView];
+				const tinygltf::Buffer &    buffer     = gltfModel->buffers[bufferView.buffer];
 				memcpy(skins[i].inverseBindMatrices.data(), &buffer.data[accessor.byteOffset + bufferView.byteOffset], accessor.count * sizeof(glm::mat4));
 				renderData.Set("jointMatrices", skins[i].inverseBindMatrices.data(), skins[i].inverseBindMatrices.size());
 			}
 		}
 
-		textures = gltfModel.textures;
-		materials = gltfModel.materials;
+		textures = gltfModel->textures;
+		materials = gltfModel->materials;
 
 		for (auto& node : nodes)
 		{
@@ -219,6 +220,8 @@ namespace VGF
 			modelRenderers.emplace_back(new Renderer(Shader::GetDefault(), node->mesh.indices, node->mesh.vertices));
 			node->mesh.rendererIndex = modelRenderers.size()-1;
 		}
+
+		renderData = RenderData(shader);
 	}
 
 	Model::Model(std::vector <float> vertices, std::vector <unsigned int> indices, Material* material, const Shader& config) 
@@ -242,6 +245,8 @@ namespace VGF
 			modelRenderers.emplace_back(new Renderer(Shader::GetDefault(), node->mesh.indices, node->mesh.vertices));
 			node->mesh.rendererIndex = modelRenderers.size()-1;
 		}
+
+		renderData = RenderData(config);
 	}
 
 	Model::~Model()
@@ -278,6 +283,8 @@ namespace VGF
 
 	void Model::UpdateAnimation(Animation* animation)
 	{
+		jointsDirty = true;
+
 		if (!animation) return;
 
 		animation->currentTime += VGF::Time::GetDeltaTime() * animation->speed;
@@ -414,7 +421,7 @@ namespace VGF
     	float preferredAngle      // Preferred angle for resolving ambiguity
 	)
 	{
-
+		jointsDirty = true;
 		glm::vec3 rootPosition = glm::vec3(rootNode->GetGlobalMatrix()[3]);
 		glm::vec3 midPosition = glm::vec3(midNode->GetGlobalMatrix()[3]);
 		glm::vec3 endPosition = glm::vec3(endNode->GetGlobalMatrix()[3]);
@@ -510,7 +517,9 @@ namespace VGF
 	}
 
 	// Apply IK on top of an animation
-	void Model::ApplyIK(IKData data) {
+	void Model::ApplyIK(IKData data) 
+	{
+		jointsDirty = true;
 		if (data.ikWeight <= 0.0f) return;
 
 		std::vector<Node*> chain;
@@ -548,13 +557,13 @@ namespace VGF
 
 	void Model::LoadMeshData
 	(
-		const tinygltf::Model& model,
+		const tinygltf::Model* model,
 		tinygltf::Mesh& mesh,
 		std::vector<float>& outVertices,
 		std::vector<uint32_t>& outIndices
 	)
 	{
-		assert(!model.meshes.empty());
+		assert(!model->meshes.empty());
 		for (const auto& prim : mesh.primitives) 
 		{
 			uint32_t firstIndex = static_cast<uint32_t>(outIndices.size());
@@ -572,39 +581,39 @@ namespace VGF
 			// GetBody buffer data for vertex normals
 			if (prim.attributes.contains("POSITION"))
 			{
-				const tinygltf::Accessor& accessor = model.accessors[prim.attributes.find("POSITION")->second];
-				const tinygltf::BufferView& view = model.bufferViews[accessor.bufferView];
-				positionBuffer = reinterpret_cast<const float*>(&(model.buffers[view.buffer].data[accessor.byteOffset + view.byteOffset]));
+				const tinygltf::Accessor& accessor = model->accessors[prim.attributes.find("POSITION")->second];
+				const tinygltf::BufferView& view = model->bufferViews[accessor.bufferView];
+				positionBuffer = reinterpret_cast<const float*>(&(model->buffers[view.buffer].data[accessor.byteOffset + view.byteOffset]));
 				vertexCount = accessor.count;
 			}
 			// GetBody buffer data for vertex normals
 			if (prim.attributes.contains("NORMAL"))
 			{
-				const tinygltf::Accessor& accessor = model.accessors[prim.attributes.find("NORMAL")->second];
-				const tinygltf::BufferView& view = model.bufferViews[accessor.bufferView];
-				normalsBuffer = reinterpret_cast<const float*>(&(model.buffers[view.buffer].data[accessor.byteOffset + view.byteOffset]));
+				const tinygltf::Accessor& accessor = model->accessors[prim.attributes.find("NORMAL")->second];
+				const tinygltf::BufferView& view = model->bufferViews[accessor.bufferView];
+				normalsBuffer = reinterpret_cast<const float*>(&(model->buffers[view.buffer].data[accessor.byteOffset + view.byteOffset]));
 			}
 			// GetBody buffer data for vertex texture coordinates
 			if (prim.attributes.contains("TEXCOORD_0"))
 			{
-				const tinygltf::Accessor& accessor = model.accessors[prim.attributes.find("TEXCOORD_0")->second];
-				const tinygltf::BufferView& view = model.bufferViews[accessor.bufferView];
-				texCoordsBuffer = reinterpret_cast<const float*>(&(model.buffers[view.buffer].data[accessor.byteOffset + view.byteOffset]));
+				const tinygltf::Accessor& accessor = model->accessors[prim.attributes.find("TEXCOORD_0")->second];
+				const tinygltf::BufferView& view = model->bufferViews[accessor.bufferView];
+				texCoordsBuffer = reinterpret_cast<const float*>(&(model->buffers[view.buffer].data[accessor.byteOffset + view.byteOffset]));
 			}
 
 			// GetBody vertex joint indices
 			if (prim.attributes.contains("JOINTS_0"))
 			{
-				const tinygltf::Accessor& accessor = model.accessors[prim.attributes.find("JOINTS_0")->second];
-				const tinygltf::BufferView& view = model.bufferViews[accessor.bufferView];
-				jointIndicesBuffer = &(model.buffers[view.buffer].data[accessor.byteOffset + view.byteOffset]);
+				const tinygltf::Accessor& accessor = model->accessors[prim.attributes.find("JOINTS_0")->second];
+				const tinygltf::BufferView& view = model->bufferViews[accessor.bufferView];
+				jointIndicesBuffer = &(model->buffers[view.buffer].data[accessor.byteOffset + view.byteOffset]);
 			}
 			// GetBody vertex joint weights
 			if (prim.attributes.contains("WEIGHTS_0"))
 			{
-				const tinygltf::Accessor& accessor = model.accessors[prim.attributes.find("WEIGHTS_0")->second];
-				const tinygltf::BufferView& view = model.bufferViews[accessor.bufferView];
-				jointWeightsBuffer = reinterpret_cast<const float*>(&(model.buffers[view.buffer].data[accessor.byteOffset + view.byteOffset]));
+				const tinygltf::Accessor& accessor = model->accessors[prim.attributes.find("WEIGHTS_0")->second];
+				const tinygltf::BufferView& view = model->bufferViews[accessor.bufferView];
+				jointWeightsBuffer = reinterpret_cast<const float*>(&(model->buffers[view.buffer].data[accessor.byteOffset + view.byteOffset]));
 			}
 
 			hasSkin = (jointIndicesBuffer && jointWeightsBuffer);
@@ -636,9 +645,9 @@ namespace VGF
 
 			// Indices
 
-			const tinygltf::Accessor&  accessor    = model.accessors[prim.indices];
-			const tinygltf::BufferView &bufferView = model.bufferViews[accessor.bufferView];
-			const tinygltf::Buffer&    buffer      = model.buffers[bufferView.buffer];
+			const tinygltf::Accessor&  accessor    = model->accessors[prim.indices];
+			const tinygltf::BufferView &bufferView = model->bufferViews[accessor.bufferView];
+			const tinygltf::Buffer&    buffer      = model->buffers[bufferView.buffer];
 
 			indexCount += static_cast<uint32_t>(accessor.count);
 
@@ -675,15 +684,16 @@ namespace VGF
 		}
 	}
 
-	std::vector<Texture*> Model::createTextureObjects(const tinygltf::Model& model) const
+	std::vector<Texture*> Model::createTextureObjects(const tinygltf::Model* model) const
 	{
 		std::vector<Texture*> textureObjects;
+		textureObjects.reserve(model->textures.size());
 
-		for (size_t i = 0; i < model.textures.size(); i++)
+		for (size_t i = 0; i < model->textures.size(); i++)
 		{
-			const auto& texture = model.textures[i];
+			const tinygltf::Texture& texture = model->textures[i];
 			assert(texture.source >= 0);
-			const auto& image = model.images[texture.source];
+			const tinygltf::Image& image = model->images[texture.source];
 
 			textureObjects.emplace_back(new Texture(image.image.data(), GL_RGBA, image.width, image.height));
 		}
@@ -698,7 +708,6 @@ namespace VGF
 
 	void Model::AddModelRenderData()
 	{
-		renderData = RenderData(config);
 		renderData.Set("LightParams.ambientLightColor", glm::vec3(1.f, 1.f, 1.f));
 		renderData.Set("LightParams.ambientLightIntensity", 0.5f);
 
@@ -769,11 +778,17 @@ namespace VGF
 			for (size_t i = 0; i < ikData.size(); i++) ApplyIK(ikData[i]);
 			ikData.clear();
 
-			for (auto &node : nodes)
+			if (jointsDirty)
 			{
-				if (node->parent == nullptr)
-					UpdateJoints(node);
+				jointsDirty = false;
+				for (auto& node : nodes)
+				{
+					if (node->parent == nullptr)
+						UpdateJoints(node);
+				}
 			}
+
+			
 			
 			for (const auto node : nodes)
 			{

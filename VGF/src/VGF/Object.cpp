@@ -5,8 +5,7 @@ namespace VGF
 {
     void Object::Render(const Camera& camera)
     {
-        glm::mat4 modelMatrix = CreateModelMatrix(camera.view);
-        model.Render(modelMatrix, camera, Shader::GetDefault());
+        model.Render(CreateModelMatrix(camera.view), camera, Shader::GetDefault());
     }
 
     void Object::Render(const Camera& camera, const Shader& config)
@@ -32,7 +31,7 @@ namespace VGF
         SetRotation(offset * base);
     }
 
-    glm::mat4 Object::CreateModelMatrix(glm::mat4 cameraViewMatrix)
+    glm::mat4 Object::CreateModelMatrix(const glm::mat4& cameraViewMatrix)
     {
         glm::mat4 model = parentMatrix;
         if (relativeToCamera) model = glm::inverse(cameraViewMatrix);

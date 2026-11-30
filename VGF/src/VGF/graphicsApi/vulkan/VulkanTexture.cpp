@@ -117,10 +117,13 @@ namespace VGF::Vulkan
         {
             for (unsigned int i = 0; i < width * height; i++)
             {
-                rgbaData[i * 4 + 0] = inData[i];
-                rgbaData[i * 4 + 1] = inData[i];
-                rgbaData[i * 4 + 2] = inData[i];
-                rgbaData[i * 4 + 3] = inData[i];
+                const unsigned char& data = inData[i];
+                unsigned int indx = i * 4;
+                
+                rgbaData[indx + 0] = data;
+                rgbaData[indx + 1] = data;
+                rgbaData[indx + 2] = data;
+                rgbaData[indx + 3] = data;
             }
         }
         else memcpy(rgbaData.data(), inData, imageSize);
