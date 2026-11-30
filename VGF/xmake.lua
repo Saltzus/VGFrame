@@ -18,7 +18,6 @@ target("VGF")
         "vulkan-headers",
         "freetype",
         "nlohmann_json",
-        "tracy",
         "slang",
         "box3d",
         "whereami",

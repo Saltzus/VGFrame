@@ -8,7 +8,6 @@ add_requires("tinygltf 2.9.7")
 add_requires("volk")
 add_requires("freetype")
 add_requires("nlohmann_json")
-add_requires("tracy")
 add_requires("box3d")
 add_requires("whereami 2024.08.26")
 
@@ -17,7 +16,7 @@ add_requires("imgui 1.92.9", {configs = {glfw = true, opengl3 = true, vulkan = t
 
 -- ----------------
 
-add_rules("mode.debug", "mode.release")
+add_rules("mode.debug", "mode.release", "mode.releasedbg")
 set_languages("c++20")
 
 add_cxxflags("-frtti", {tools = {"gcc", "clang"}})

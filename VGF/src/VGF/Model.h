@@ -3,7 +3,6 @@
 #include <tiny_gltf.h>
 #include <glm/glm.hpp>
 #include <vector>
-#include <tracy/Tracy.hpp>
 
 #include "Material.h"
 #include "Renderer.h"
