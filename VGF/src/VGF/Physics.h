@@ -14,6 +14,12 @@
 
 namespace VGF
 {
+
+	/// @param shapeId	: the shape hit by the ray
+	/// @param point		: the point of initial intersection
+	/// @param normal		: the normal vector at the point of intersection
+	/// @param fraction	: the fraction along the ray at the point of intersection
+	/// @param userMaterialId	: the shape or triangle surface type
 	struct RaycastContext
 	{
 		b3BodyId ignoreBody;
@@ -21,7 +27,7 @@ namespace VGF
 		b3ShapeId shapeId;
 		b3Vec3 point;
 		b3Vec3 normal;
-		float fraction;
+		float fraction = 1.f;
 		bool hit = false;
 	};
 
