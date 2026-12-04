@@ -1,7 +1,6 @@
 #pragma once
 
-#include <GLFW/glfw3.h>
-
+#include <chrono>
 
 namespace VGF
 {
@@ -26,6 +25,6 @@ namespace VGF
 		static double GetDeltaTime() { return _deltaTime; }
 	private:
 		static inline double _deltaTime = 0.0f;
-		static inline double _lastFrame = 0.0f;
+		static inline std::chrono::steady_clock::time_point _lastFrame = std::chrono::high_resolution_clock::now();
 	};
 }

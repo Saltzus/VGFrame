@@ -1,5 +1,6 @@
 #include "VGFTime.h"
 
+
 namespace VGF
 {
 	bool Timer::Tick(double deltaTime)
@@ -16,8 +17,8 @@ namespace VGF
 
 	void Time::UpdateDeltatime()
 	{
-		double current_frame = glfwGetTime();
-		_deltaTime = current_frame - _lastFrame;
+		auto current_frame = std::chrono::high_resolution_clock::now();
+		_deltaTime = std::chrono::duration<double>(current_frame - _lastFrame).count();
 		_lastFrame = current_frame;
 	}
 }
