@@ -130,6 +130,7 @@ namespace VGF
 			impl = new Opengl::OpenglGui(window);
 
 		io = &ImGui::GetIO();
+		io->ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
 	}
 
 	Gui::~Gui()

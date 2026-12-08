@@ -1,8 +1,9 @@
 #include "Window.h"
 #include "Renderer.h"
-#include "Material.h"
 
 #include "graphicsApi/opengl/OpenGlManager.h"
+#include <GLFW/glfw3.h>
+#include <imgui_internal.h>
 
 namespace VGF
 {
@@ -38,7 +39,6 @@ namespace VGF
 			glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
 			glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 5);
 			glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-
 		}
 
 		GLFW_Window = glfwCreateWindow(WinWidth, WinHeight, WinName, monitor, window);
