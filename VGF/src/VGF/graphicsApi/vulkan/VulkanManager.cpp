@@ -1,7 +1,9 @@
 ﻿#include "VulkanManager.h"
 
+#include <RmlUi/Core/Context.h>
 #include <ranges>
 
+#include "VGF/Gui.h"
 #include "imgui_impl_vulkan.h"
 #include "../../Camera.h"
 #include "../../Texture.h"
@@ -305,7 +307,7 @@ namespace VGF::Vulkan
     void Vulkan::createSwapChain() {
         SwapChainSupportDetails swapChainSupport = querySwapChainSupport(physicalDevice);
 
-        VkSurfaceFormatKHR surfaceFormat = chooseSwapSurfaceFormat(swapChainSupport.formats);
+        surfaceFormat = chooseSwapSurfaceFormat(swapChainSupport.formats);
         VkPresentModeKHR presentMode = chooseSwapPresentMode(swapChainSupport.presentModes);
         VkExtent2D extent = chooseSwapExtent(swapChainSupport.capabilities);
 
@@ -805,6 +807,11 @@ namespace VGF::Vulkan
         if (vulkanGui) VulkanGui::Render(commandBuffer);
 
         vkCmdEndRenderPass(commandBuffer);
+
+        // RmlUi render
+        Gui::renderInterface->BeginFrame(commandBuffer, imageIndex);
+        Gui::context->Render();
+        Gui::renderInterface->EndFrame();
 
         if (vkEndCommandBuffer(commandBuffer) != VK_SUCCESS) {
             VGF::Log::Error("Failed to record command buffer!");

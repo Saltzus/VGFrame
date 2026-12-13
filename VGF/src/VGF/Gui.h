@@ -9,6 +9,9 @@
 
 #include <iostream>
 
+#include <rmlUiBackend/RmlUi_Renderer_VK.h>
+#include <rmlUiBackend/RmlUi_Platform_GLFW.h>
+
 namespace VGF
 {
 
@@ -22,6 +25,10 @@ namespace VGF
 		void Render();
 
 		inline static ImGuiIO* io;
+
+		inline static std::unique_ptr<Rml::SystemInterface> sysInterface;
+		inline static std::unique_ptr<RenderInterface_VK> renderInterface;
+		static inline Rml::Context* context;
 
 	private:
 		GuiImpl* impl;

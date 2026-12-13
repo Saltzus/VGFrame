@@ -99,9 +99,16 @@ namespace VGF::Vulkan
         
         VkDevice device;
         VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
-        VkFormat swapChainImageFormat;
 
         VkQueue graphicsQueue;
+
+        VkSurfaceKHR surface;
+        VkSurfaceFormatKHR surfaceFormat;
+
+        VkSwapchainKHR swapChain;
+        VkExtent2D swapChainExtent;
+        VkFormat swapChainImageFormat;
+        std::vector<VkImage> swapChainImages;
 
         std::vector<VulkanFrameBuffer*> framebuffers;
         std::vector<VulkanFrameBuffer*> allFramebuffers;
@@ -193,16 +200,11 @@ namespace VGF::Vulkan
         GLFWwindow* window;
 
         VkDebugUtilsMessengerEXT debugMessenger;
-        VkSurfaceKHR surface;
 
         VkQueue presentQueue;
 
-        VkSwapchainKHR swapChain;
-        std::vector<VkImage> swapChainImages;
-        VkExtent2D swapChainExtent;
         std::vector<VkImageView> swapChainImageViews;
         std::vector<VkFramebuffer> swapChainFramebuffers;
-
         
         std::vector<VkImage> offscreenImages;
         std::vector <VkDeviceMemory> offscreenImageMemory;
